@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}功能点识别 - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i class="bi bi-magic"></i> 功能点识别</h2>
+        <div class="text-muted">项目：{{ project.name }}</div>
+    </div>
+    <a href="{{ url_for('project_detail', project_id=project.id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-text"></i> 原始需求
+            </div>
+            <div class="card-body">
+                <pre class="mb-0" style="white-space: pre-wrap; font-size: 0.875rem;">{{ project.raw_requirements }}</pre>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> 识别配置
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">领域</label>
+                    <input type="text" class="form-control" value="{{ project.domain or '通用' }}" disabled>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">估算方法</label>
+                    <input type="text" class="form-control" 
+                           value="{% if project.estimation_method == 'indicative' %}预估法{% elif project.estimation_method == 'estimated' %}估算法{% else %}详细法{% endif %}" 
+                           disabled>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-robot"></i> AI 识别</span>
+                <span class="badge bg-primary">{{ project.estimation_method }}</span>
+            </div>
+            <div class="card-body text-center py-5">
+                <i class="bi bi-magic text-primary" style="font-size: 4rem;"></i>
+                <h4 class="mt-4 mb-3">开始 AI 功能点识别</h4>
+                <p class="text-muted mb-4">
+                    系统将自动分析需求描述，识别 ILF/EIF/EI/EO/EQ 五类功能点  <br>
+                    并计算复杂度与功能点数值
+                </p>
+
+                <form method="POST" action="{{ url_for('recognize', project_id=project.id) }}">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>提示：</strong> 识别过程大约需要 10-30 秒，请耐心等待
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-play-circle"></i> 开始识别
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-book"></i> 识别说明
+            </div>
+            <div class="card-body">
+                <h6>识别流程：</h6>
+                <ol class="small text-muted">
+                    <li>AI 分析需求文本语义</li>
+                    <li>提取业务实体（ILF/EIF）</li>
+                    <li>识别操作功能（EI/EO/EQ）</li>
+                    <li>应用领域规则修正</li>
+                    <li>计算复杂度与功能点</li>
+                </ol>
+
+                <hr>
+
+                <h6>识别完成后：</h6>
+                <ul class="small text-muted">
+                    <li>查看识别结果列表</li>
+                    <li>运行完整性校验</li>
+                    <li>人工审核并标注修正</li>
+                    <li>生成最终功能点清单</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

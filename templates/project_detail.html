@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} - 项目详情{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h2><i class="bi bi-folder2-open"></i> {{ project.name }}</h2>
+        <div class="mt-2">
+            {% if project.domain %}
+                <span class="badge bg-secondary me-2">{{ project.domain }}</span>
+            {% endif %}
+            
+            {% if project.status == 'draft' %}
+                <span class="badge bg-secondary">草稿</span>
+            {% elif project.status == 'recognized' %}
+                <span class="badge bg-primary">已识别</span>
+            {% elif project.status == 'annotated' %}
+                <span class="badge bg-warning">标注中</span>
+            {% else %}
+                <span class="badge bg-success">已完成</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="btn-group">
+        {% if project.status == 'draft' %}
+            <a href="{{ url_for('recognize', project_id=project.id) }}" class="btn btn-primary">
+                <i class="bi bi-magic"></i> 开始识别
+            </a>
+        {% endif %}
+        <a href="{{ url_for('projects') }}" class="btn btn-outline-secondary">返回</a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-2">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ project.total_fp or 0 }}</div>
+                <div class="stat-label">总功能点</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card" style="border-left: 4px solid #dbeafe;">
+            <div class="card-body text-center">
+                <div class="stat-number text-primary">{{ project.ilf_count or 0 }}</div>
+                <div class="stat-label">ILF</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card" style="border-left: 4px solid #dcfce7;">
+            <div class="card-body text-center">
+                <div class="stat-number text-success">{{ project.eif_count or 0 }}</div>
+                <div class="stat-label">EIF</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card" style="border-left: 4px solid #fef3c7;">
+            <div class="card-body text-center">
+                <div class="stat-number text-warning">{{ project.ei_count or 0 }}</div>
+                <div class="stat-label">EI</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card" style="border-left: 4px solid #fce7f3;">
+            <div class="card-body text-center">
+                <div class="stat-number" style="color: #9d174d;">{{ project.eo_count or 0 }}</div>
+                <div class="stat-label">EO</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card" style="border-left: 4px solid #e0e7ff;">
+            <div class="card-body text-center">
+                <div class="stat-number" style="color: #3730a3;">{{ project.eq_count or 0 }}</div>
+                <div class="stat-label">EQ</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 功能点列表 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-check"></i> 功能点清单</span>
+        
+        {% if functions %}
+        <button class="btn btn-sm btn-outline-primary" onclick="validateCompleteness()">
+            <i class="bi bi-shield-check"></i> 完整性校验
+        </button>
+        {% endif %}
+    </div>
+    
+    {% if functions %}
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#ID</th>
+                    <th>模块</th>
+                    <th>功能名称</th>
+                    <th>类型</th>
+                    <th>复杂度</th>
+                    <th>FP值</th>
+                    <th>置信度</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fp in functions %}
+                <tr id="fp-row-{{ fp.id }}">
+                    <td>{{ fp.id }}</td>
+                    <td>{{ fp.module }}</td>
+                    <td>
+                        <div>{{ fp.name }}</div>
+                        {% if fp.description %}
+                            <div class="small text-muted">{{ fp.description[:30] }}...</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if fp.fp_type == 'ILF' %}
+                            <span class="badge badge-ilf">ILF</span>
+                        {% elif fp.fp_type == 'EIF' %}
+                            <span class="badge badge-eif">EIF</span>
+                        {% elif fp.fp_type == 'EI' %}
+                            <span class="badge badge-ei">EI</span>
+                        {% elif fp.fp_type == 'EO' %}
+                            <span class="badge badge-eo">EO</span>
+                        {% else %}
+                            <span class="badge badge-eq">EQ</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if fp.complexity == 'low' %}
+                            <span class="badge bg-success">低</span>
+                        {% elif fp.complexity == 'average' %}
+                            <span class="badge bg-warning">中</span>
+                        {% else %}
+                            <span class="badge bg-danger">高</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ fp.fp_value }}</strong></td>
+                    <td>
+                        <div class="progress" style="width: 60px;">
+                            <div class="progress-bar" style="width: {{ fp.confidence * 100 }}%"></div>
+                        </div>
+                        <div class="small">{{ "%.0f"|format(fp.confidence * 100) }}%</div>
+                    </td>
+                    <td>
+                        {% if fp.status == 'pending' %}
+                            <span class="badge bg-secondary">待审核</span>
+                        {% elif fp.status == 'confirmed' %}
+                            <span class="badge bg-success">已确认</span>
+                        {% elif fp.status == 'modified' %}
+                            <span class="badge bg-warning">已修正</span>
+                        {% else %}
+                            <span class="badge bg-danger">已驳回</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('annotate', function_id=fp.id) }}" class="btn btn-sm btn-outline-primary">
+                            标注
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card-body text-center py-5">
+        <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+        <p class="mt-3 text-muted">暂无功能点，请先进行识别</p>
+        <a href="{{ url_for('recognize', project_id=project.id) }}" class="btn btn-primary">
+            <i class="bi bi-magic"></i> 开始识别
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 校验结果 -->
+<div id="validation-result" class="mt-4" style="display: none;"></div>
+
+<script>
+function validateCompleteness() {
+    fetch('/api/validate/{{ project.id }}')
+        .then(response => response.json())
+        .then(data => {
+            const resultDiv = document.getElementById('validation-result');
+            resultDiv.style.display = 'block';
+            
+            if (data.valid) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle"></i> <strong>校验通过！</strong> 
+                        所有数据功能都有对应的事务功能支撑。
+                    </div>
+                `;
+            } else {
+                let issuesHtml = data.issues.map(issue => `
+                    <div class="alert alert-${issue.severity === 'error' ? 'danger' : 'warning'} mb-2">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        <strong>${issue.type}:</strong> ${issue.message}
+                    </div>
+                `).join('');
+                
+                resultDiv.innerHTML = `
+                    <div class="card">
+                        <div class="card-header bg-warning text-dark">
+                            <i class="bi bi-shield-exclamation"></i> 完整性校验结果
+                        </div>
+                        <div class="card-body">
+                            ${issuesHtml}
+                        </div>
+                    </div>
+                `;
+            }
+        });
+}
+</script>
+{% endblock %}

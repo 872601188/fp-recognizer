@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}功能点标注 - {{ function_point.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i class="bi bi-pencil-square"></i> 功能点标注</h2>
+        <div class="text-muted">项目：{{ project.name }} &gt; {{ function_point.module }}</div>
+    </div>
+    <a href="{{ url_for('project_detail', project_id=project.id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回
+    </a>
+</div>
+
+<div class="row">
+    <!-- 左侧：原始信息 -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-eye"></i> AI 识别结果
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label text-muted">功能名称</label>
+                    <div class="fw-bold">{{ function_point.name }}</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-muted">功能描述</label>
+                    <div>{{ function_point.description or '-' }}</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label text-muted">类型</label>
+                        <div>
+                            {% if function_point.fp_type == 'ILF' %}
+                                <span class="badge badge-ilf">ILF</span>
+                            {% elif function_point.fp_type == 'EIF' %}
+                                <span class="badge badge-eif">EIF</span>
+                            {% elif function_point.fp_type == 'EI' %}
+                                <span class="badge badge-ei">EI</span>
+                            {% elif function_point.fp_type == 'EO' %}
+                                <span class="badge badge-eo">EO</span>
+                            {% else %}
+                                <span class="badge badge-eq">EQ</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted">复杂度</label>
+                        <div>
+                            {% if function_point.complexity == 'low' %}
+                                <span class="badge bg-success">低</span>
+                            {% elif function_point.complexity == 'average' %}
+                                <span class="badge bg-warning">中</span>
+                            {% else %}
+                                <span class="badge bg-danger">高</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-muted">功能点值</label>
+                    <div class="fs-4 fw-bold text-primary">{{ function_point.fp_value }}</div>
+                </div>
+
+                <div class="mb-0">
+                    <label class="form-label text-muted">AI 置信度</label>
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar" style="width: {{ function_point.confidence * 100 }}%">
+                            {{ "%.0f"|format(function_point.confidence * 100) }}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RAG 相关案例 -->
+        {% if rag_cases %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-book"></i> 相似案例 (RAG)
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for case in rag_cases %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <small class="text-muted">{{ case.scenario }}</small>
+                            <span class="badge bg-info">{{ case.quality_score }}</span>
+                        </div>
+                        <div class="mt-1">
+                            <span class="badge badge-{{ case.correct_fp_type.lower() }}">{{ case.correct_fp_type }}</span>
+                        </div>
+                        <div class="small text-muted mt-1">{{ case.reasoning[:50] }}...</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 右侧：标注表单 -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-check2-square"></i> 人工标注
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('annotate', function_id=function_point.id) }}">
+                    
+                    <!-- 标注人员 -->
+                    <div class="mb-4">
+                        <label for="annotator" class="form-label">标注人员 *</label>
+                        <input type="text" class="form-control" id="annotator" name="annotator" required
+                               placeholder="您的姓名">
+                    </div>
+
+                    <!-- 错误类型 -->
+                    <div class="mb-4">
+                        <label for="error_type" class="form-label">错误类型</label>
+                        <select class="form-select" id="error_type" name="error_type">
+                            <option value="">无错误 / 正确</option>
+                            {% for key, error in error_types.items() %}
+                            <option value="{{ key }}">{{ error.name }} - {{ error.description }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">如AI识别正确，选择"无错误"</div>
+                    </div>
+
+                    <!-- 修正内容 -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6 class="card-title"><i class="bi bi-pencil"></i> 修正内容</h6>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">修正后名称</label>
+                                    <input type="text" class="form-control" name="corrected_name" 
+                                           value="{{ function_point.name }}">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">修正后类型</label>
+                                    <select class="form-select" name="corrected_type">
+                                        <option value="ILF" {% if function_point.fp_type == 'ILF' %}selected{% endif %}>ILF</option>
+                                        <option value="EIF" {% if function_point.fp_type == 'EIF' %}selected{% endif %}>EIF</option>
+                                        <option value="EI" {% if function_point.fp_type == 'EI' %}selected{% endif %}>EI</option>
+                                        <option value="EO" {% if function_point.fp_type == 'EO' %}selected{% endif %}>EO</option>
+                                        <option value="EQ" {% if function_point.fp_type == 'EQ' %}selected{% endif %}>EQ</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">修正后复杂度</label>
+                                    <select class="form-select" name="corrected_complexity">
+                                        <option value="low" {% if function_point.complexity == 'low' %}selected{% endif %}>低</option>
+                                        <option value="average" {% if function_point.complexity == 'average' %}selected{% endif %}>中</option>
+                                        <option value="high" {% if function_point.complexity == 'high' %}selected{% endif %}>高</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 判定依据 -->
+                    <div class="mb-4">
+                        <label for="justification" class="form-label">判定依据 *</label>
+                        <textarea class="form-control" id="justification" name="justification" rows="3" required
+                                  placeholder="详细说明为什么这样判定，引用NESMA标准条款..."></textarea>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="nesma_reference" class="form-label">NESMA标准引用</label>
+                            <input type="text" class="form-control" id="nesma_reference" name="nesma_reference"
+                                   placeholder="例如：NESMA 2.3版第4.1节">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="key_evidence" class="form-label">关键证据</label>
+                            <input type="text" class="form-control" id="key_evidence" name="key_evidence"
+                                   placeholder="需求原文中的关键语句">
+                        </div>
+                    </div>
+
+                    <!-- 标注级别 -->
+                    <div class="mb-4">
+                        <label class="form-label">标注级别 *</label>
+                        <div class="row">
+                            {% for key, level in annotation_levels.items() %}
+                            <div class="col-md-4">
+                                <div class="form-check border rounded p-3">
+                                    <input class="form-check-input" type="radio" name="level" 
+                                           id="level_{{ key }}" value="{{ key }}"
+                                           {% if key == 'silver' %}checked{% endif %}>
+                                    <label class="form-check-label" for="level_{{ key }}">
+                                        <div class="fw-bold">{{ level.name }}</div>
+                                        <div class="small text-muted">{{ level.description }}</div>
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- 提交 -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('project_detail', project_id=project.id) }}" class="btn btn-outline-secondary">取消</a>
+                        
+                        <div>
+                            <button type="submit" class="btn btn-warning me-2" name="action" value="disputed">
+                                <i class="bi bi-question-circle"></i> 标记争议
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check2"></i> 保存标注
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

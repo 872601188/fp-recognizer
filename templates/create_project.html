@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}新建项目 - FP-Recognizer{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-plus-circle"></i> 新建项目</h2>
+    <a href="{{ url_for('projects') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-text"></i> 项目信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('create_project') }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">项目名称 *</label>
+                        <input type="text" class="form-control" id="name" name="name" required
+                               placeholder="例如：电力调度管理系统">
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="domain" class="form-label">所属领域</label>
+                            <select class="form-select" id="domain" name="domain">
+                                <option value="">选择领域（可选）</option>
+                                <option value="电力">电力</option>
+                                <option value="政务">政务</option>
+                                <option value="金融">金融</option>
+                                <option value="医疗">医疗</option>
+                                <option value="教育">教育</option>
+                                <option value="电商">电商</option>
+                                <option value="通用">通用</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="estimation_method" class="form-label">估算方法 *</label>
+                            <select class="form-select" id="estimation_method" name="estimation_method" required>
+                                {% for key, method in estimation_methods.items() %}
+                                <option value="{{ key }}" {% if key == 'estimated' %}selected{% endif %}>
+                                    {{ method.name }} - {{ method.description }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">项目描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="2"
+                                  placeholder="简要描述项目背景和目标"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="raw_requirements" class="form-label">需求描述 *</label>
+                        <textarea class="form-control" id="raw_requirements" name="raw_requirements" rows="10" required
+                                  placeholder="详细描述系统功能需求，建议按模块组织...
+
+例如：
+【台账管理】
+- 项目信息表：存储项目基本信息，支持增删改查
+- 合同信息表：管理合同数据，关联项目
+- 专家库：维护专家信息，支持分类检索
+
+【审核流程】
+- 合同审核：提交审核、初审、终审三级流程
+- 专家评价：录入评价记录，支持查询统计
+
+【报表统计】
+- 项目进度统计报表
+- 费用汇总分析"></textarea>
+                        <div class="form-text">建议按模块组织需求描述，越详细识别效果越好</div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('projects') }}" class="btn btn-outline-secondary">取消</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-magic"></i> 创建并识别
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> 填写建议
+            </div>
+            <div class="card-body">
+                <h6>需求描述应包含：</h6>
+                <ul class="small text-muted">
+                    <li>功能模块划分</li>
+                    <li>业务实体（数据表）</li>
+                    <li>对数据的操作（增删改查）</li>
+                    <li>报表统计需求</li>
+                    <li>外部系统接口</li>
+                </ul>
+
+                <hr>
+
+                <h6>估算方法选择：</h6>
+                <dl class="small">
+                    <dt>预估法</dt>
+                    <dd class="text-muted">需求初期，快速估算，精度±50%</dd>
+                    
+                    <dt class="mt-2">估算法 ⭐推荐</dt>
+                    <dd class="text-muted">需求较完善，平衡精度与效率，精度±25%</dd>
+                    
+                    <dt class="mt-2">详细法</dt>
+                    <dd class="text-muted">需求明确，精确核算，精度±10%</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> NESMA 功能点类型
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tbody>
+                        <tr>
+                            <td><span class="badge badge-ilf">ILF</span></td>
+                            <td class="small">内部逻辑文件</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-eif">EIF</span></td>
+                            <td class="small">外部接口文件</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-ei">EI</span></td>
+                            <td class="small">外部输入</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-eo">EO</span></td>
+                            <td class="small">外部输出</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-eq">EQ</span></td>
+                            <td class="small">外部查询</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

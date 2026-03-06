@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-speedometer2"></i> 仪表盘</h2>
+    <a href="{{ url_for('create_project') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> 新建项目
+    </a>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-2">
+        <div class="card stat-card">
+            <div class="card-body">
+                <div class="stat-number">{{ stats.total_projects }}</div>
+                <div class="stat-label">项目总数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card success">
+            <div class="card-body">
+                <div class="stat-number">{{ stats.total_functions }}</div>
+                <div class="stat-label">功能点总数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card warning">
+            <div class="card-body">
+                <div class="stat-number">{{ stats.total_annotations }}</div>
+                <div class="stat-label">标注数量</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card" style="border-left-color: #f59e0b;">
+            <div class="card-body">
+                <div class="stat-number text-warning">{{ stats.gold_annotations }}</div>
+                <div class="stat-label">黄金级标注</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card" style="border-left-color: #64748b;">
+            <div class="card-body">
+                <div class="stat-number text-secondary">{{ stats.silver_annotations }}</div>
+                <div class="stat-label">白银级标注</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 最近项目 -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history"></i> 最近项目</span>
+                <a href="{{ url_for('projects') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>项目名称</th>
+                            <th>领域</th>
+                            <th>状态</th>
+                            <th>功能点</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for project in stats.recent_projects %}
+                        <tr>
+                            <td>{{ project.name }}</td>
+                            <td>{{ project.domain or '-' }}</td>
+                            <td>
+                                {% if project.status == 'draft' %}
+                                    <span class="badge bg-secondary">草稿</span>
+                                {% elif project.status == 'recognized' %}
+                                    <span class="badge bg-primary">已识别</span>
+                                {% elif project.status == 'annotated' %}
+                                    <span class="badge bg-warning">标注中</span>
+                                {% else %}
+                                    <span class="badge bg-success">已完成</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ project.total_fp or '-' }}</td>
+                            <td>{{ project.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <a href="{{ url_for('project_detail', project_id=project.id) }}" class="btn btn-sm btn-outline-primary">详情</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">暂无项目</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快速操作 -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> 快速操作
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('create_project') }}" class="d-block p-3 mb-2 text-decoration-none border rounded hover-shadow">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary text-white rounded p-2 me-3">
+                            <i class="bi bi-plus-lg"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold">新建项目</div>
+                            <div class="small text-muted">录入需求并开始识别</div>
+                        </div>
+                    </div>
+                </a>
+
+                <a href="{{ url_for('projects') }}" class="d-block p-3 mb-2 text-decoration-none border rounded">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-success text-white rounded p-2 me-3">
+                            <i class="bi bi-check2-square"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold">待标注审核</div>
+                            <div class="small text-muted">审核AI识别结果</div>
+                        </div>
+                    </div>
+                </a>
+
+                <a href="#" class="d-block p-3 text-decoration-none border rounded">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-info text-white rounded p-2 me-3">
+                            <i class="bi bi-book"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold">RAG知识库</div>
+                            <div class="small text-muted">查看历史标注案例</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 系统状态
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>AI模型</span>
+                    <span class="badge bg-success">在线</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>知识库</span>
+                    <span class="badge bg-primary">{{ stats.gold_annotations + stats.silver_annotations }} 条</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>准确率</span>
+                    <span class="badge bg-info">85%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 使用指南 -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-question-circle"></i> 使用指南
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="text-center mb-3">
+                    <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
+                        <span class="fs-4">1</span>
+                    </div>
+                    <h6>创建项目</h6>
+                    <p class="small text-muted">录入系统需求描述</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center mb-3">
+                    <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
+                        <span class="fs-4">2</span>
+                    </div>
+                    <h6>AI识别</h6>
+                    <p class="small text-muted">自动识别功能点类型</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center mb-3">
+                    <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
+                        <span class="fs-4">3</span>
+                    </div>
+                    <h6>人工标注</h6>
+                    <p class="small text-muted">审核修正识别结果</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center mb-3">
+                    <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
+                        <span class="fs-4">4</span>
+                    </div>
+                    <h6>生成报告</h6>
+                    <p class="small text-muted">导出功能点清单</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
